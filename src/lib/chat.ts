@@ -1,11 +1,11 @@
 import { startKeepAlive, stopKeepAlive } from '../../modules/keep-alive';
-import { ApiError, streamChat } from './api';
+import { ApiError, fetchModels, streamChat } from './api';
 import * as db from './db';
 import { loadKey } from './key';
 import { buildRequest } from './request';
 import type { Message, Model } from './types';
 
-export const DEFAULT_MODEL = 'deepseek-v4.1-flash-1214-uncensored';
+const DEFAULT_MODEL = 'deepseek-v4.1-flash-1214-uncensored';
 
 type Snapshot = { live: Message | null; conversationId: number | null; /** 저장된 메시지 목록이 바뀔 때마다 는다 */ revision: number };
 
@@ -27,6 +27,8 @@ function publish(next: Partial<Snapshot>) {
 }
 
 export const cachedModels = (): Model[] => JSON.parse(db.getSetting('models') || '[]');
+export const refreshModels = async () => db.setSetting('models', JSON.stringify(await fetchModels()));
+export const defaultModel = () => db.getSetting('model') || DEFAULT_MODEL;
 /** 목록에 없는 모델은 막지 않고 서버의 판단에 맡긴다. */
 export const readsImages = (model: string) => cachedModels().find((m) => m.id === model)?.image ?? true;
 
