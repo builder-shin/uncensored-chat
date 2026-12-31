@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.PowerManager
+import android.os.Process
 
 /** 답변을 받는 동안 앱이 뒤로 가거나 화면이 꺼져도 멈추지 않게 한다. */
 class KeepAliveService : Service() {
@@ -34,6 +35,13 @@ class KeepAliveService : Service() {
 
   // Android 15부터 dataSync 서비스는 하루 6시간이 지나면 스스로 멈춰야 한다.
   override fun onTimeout(startId: Int, fgsType: Int) = stopSelf()
+
+  // 최근 앱에서 밀어 닫으면 요청도 끊는다. 서비스만 멈추면 프로세스가 남아 답변을 계속 받을 수 있다.
+  // 받은 부분은 약 1초마다 저장되고, 다음 실행 때 중단됨으로 정리된다.
+  override fun onTaskRemoved(rootIntent: Intent?) {
+    stopSelf()
+    Process.killProcess(Process.myPid())
+  }
 
   override fun onDestroy() {
     wakeLock?.let { if (it.isHeld) it.release() }

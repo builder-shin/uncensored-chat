@@ -7,12 +7,21 @@ import type { Message, Model } from './types';
 
 const DEFAULT_MODEL = 'deepseek-v4.1-flash-1214-uncensored';
 
-type Snapshot = { live: Message | null; conversationId: number | null; /** 저장된 메시지 목록이 바뀔 때마다 는다 */ revision: number };
+export const SAVE_FAILED = '휴대폰에 저장하지 못했습니다. 저장 공간을 확인해 주세요.';
 
-let snapshot: Snapshot = { live: null, conversationId: null, revision: 0 };
+type Snapshot = {
+  live: Message | null;
+  conversationId: number | null;
+  /** 저장된 메시지 목록이 바뀔 때마다 는다 */
+  revision: number;
+  problem: string;
+};
+
+let snapshot: Snapshot = { live: null, conversationId: null, revision: 0, problem: '' };
 let controller: AbortController | null = null;
 let savedAt = 0;
 let notifiedAt = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 
 export const getSnapshot = () => snapshot;
@@ -60,26 +69,39 @@ function finish(status: Message['status'], error = '') {
   if (!controller) return;
   controller.abort();
   controller = null;
+  clearTimeout(timer);
+  timer = undefined;
   stopKeepAlive();
-  const live = snapshot.live!;
-  db.settle(
-    status === 'done' && !live.content
-      ? { ...live, status: 'error', error: '모델이 빈 답변을 보냈습니다.' }
-      : { ...live, status, error },
-  );
-  publish({ live: null, conversationId: null, revision: snapshot.revision + 1 });
+  const { live } = snapshot;
+  let problem = live ? '' : SAVE_FAILED;
+  try {
+    if (live) db.settle(status === 'done' && !live.content ? { ...live, status: 'error', error: '모델이 빈 답변을 보냈습니다.' } : { ...live, status, error });
+  } catch {
+    problem = SAVE_FAILED;
+  }
+  publish({ live: null, conversationId: null, revision: snapshot.revision + 1, problem });
+}
+
+function save() {
+  savedAt = Date.now();
+  try {
+    db.updateMessage(snapshot.live!);
+  } catch {
+    // 답변은 계속 받는다. 끝날 때 다시 저장하고, 그때도 안 되면 알린다.
+  }
 }
 
 async function answer(conversationId: number, replaces: number | null) {
   const mine = (controller = new AbortController());
-  const messages = db.listMessages(conversationId).filter((m) => m.id !== replaces);
-  const { model } = db.getConversation(conversationId)!;
-  const id = db.addMessage(conversationId, { role: 'assistant', status: 'streaming', replaces });
-  const live: Message = { id, role: 'assistant', content: '', reasoning: '', images: [], status: 'streaming', error: '', replaces };
-  publish({ live, conversationId, revision: snapshot.revision + 1 });
-  startKeepAlive();
-  savedAt = Date.now();
+  publish({ problem: '' });
   try {
+    const messages = db.listMessages(conversationId).filter((m) => m.id !== replaces);
+    const { model } = db.getConversation(conversationId)!;
+    const id = db.addMessage(conversationId, { role: 'assistant', status: 'streaming', replaces });
+    const live: Message = { id, role: 'assistant', content: '', reasoning: '', images: [], status: 'streaming', error: '', replaces };
+    publish({ live, conversationId, revision: snapshot.revision + 1 });
+    startKeepAlive();
+    savedAt = Date.now();
     const key = await loadKey();
     if (!key) throw new ApiError('설정에서 API 키를 먼저 저장해 주세요.');
     if (controller !== mine) return;
@@ -88,15 +110,19 @@ async function answer(conversationId: number, replaces: number | null) {
       if (controller !== mine) return;
       const now = Date.now();
       const next = { ...snapshot.live!, content: snapshot.live!.content + delta.content, reasoning: snapshot.live!.reasoning + delta.reasoning };
-      if (now - savedAt > 1000) {
-        db.updateMessage(next);
-        savedAt = now;
-      }
+      snapshot = { ...snapshot, live: next };
+      if (now - savedAt > 1000) save();
       // 글자마다 다시 그리면 긴 답변에서 느려지므로 화면에는 0.1초마다 알린다.
       if (now - notifiedAt > 100) {
         notifiedAt = now;
-        publish({ live: next });
-      } else snapshot = { ...snapshot, live: next };
+        publish({});
+      }
+      // 다음 조각이 늦어도 마지막 글자까지 저장하고 보여 준다.
+      timer ??= setTimeout(() => {
+        timer = undefined;
+        save();
+        publish({});
+      }, 1000);
     });
     if (controller === mine) finish('done');
   } catch (e) {

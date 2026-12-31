@@ -1,13 +1,24 @@
 import * as chat from './chat';
 import * as db from './db';
 
+let mockDb: any;
 jest.mock('expo-sqlite', () => {
   const { DatabaseSync } = require('node:sqlite');
   return {
     openDatabaseSync: () => {
-      const d = new DatabaseSync(':memory:');
+      const d = (mockDb = new DatabaseSync(':memory:'));
       return {
         execSync: (sql: string) => d.exec(sql),
+        withTransactionSync: (task: () => void) => {
+          d.exec('BEGIN');
+          try {
+            task();
+            d.exec('COMMIT');
+          } catch (e) {
+            d.exec('ROLLBACK');
+            throw e;
+          }
+        },
         runSync: (sql: string, ...p: unknown[]) => ({ lastInsertRowId: Number(d.prepare(sql).run(...p).lastInsertRowid) }),
         getAllSync: (sql: string, ...p: unknown[]) => d.prepare(sql).all(...p),
         getFirstSync: (sql: string, ...p: unknown[]) => d.prepare(sql).get(...p) ?? null,
@@ -196,4 +207,58 @@ test('모델 목록에서 사진을 못 읽는다고 한 모델에는 사진을 
   await tick();
   expect(mockCalls.at(-1)!.body.messages[0].content).toHaveLength(1);
   expect(db.listConversations()[0]!.title).toBe('이미지');
+});
+
+test('다음 조각이 오지 않아도 받은 글을 저장하고 화면에 알린다', async () => {
+  const { id, call } = await ask();
+  call.delta('첫');
+  call.delta(' 조각');
+  const shown = jest.fn();
+  const off = chat.subscribe(shown);
+  await new Promise((r) => setTimeout(r, 1100));
+  off();
+  expect(last(id)).toMatchObject({ content: '첫 조각', status: 'streaming' });
+  expect(shown).toHaveBeenCalled();
+});
+
+test('끊긴 답변을 다시 받다 중지해도 끊겼다는 표시가 남는다', async () => {
+  const { id, call } = await ask();
+  call.delta('반쪽');
+  call.fail('연결이 끊겼습니다');
+  await tick();
+  chat.regenerate(id);
+  await tick();
+  chat.stop();
+  expect(last(id)).toMatchObject({ content: '반쪽', status: 'error', error: '연결이 끊겼습니다' });
+});
+
+test('이전 답변을 지우지 못하면 교체 전체를 되돌린다', async () => {
+  const id = await answered();
+  const n = db.addMessage(id, { role: 'assistant', content: '새 답변', status: 'streaming', replaces: last(id).id });
+  const next = db.listMessages(id).find((m) => m.id === n)!;
+  mockDb.exec("CREATE TRIGGER t BEFORE DELETE ON messages BEGIN SELECT RAISE(ABORT, 'full'); END");
+  expect(() => db.settle({ ...next, status: 'done' })).toThrow();
+  mockDb.exec('DROP TRIGGER t');
+  expect(db.listMessages(id)).toHaveLength(2);
+});
+
+test('저장에 실패해도 멈추지 않고 알리며 다시 보낼 수 있다', async () => {
+  const { id, call } = await ask();
+  call.delta('답');
+  mockDb.exec("CREATE TRIGGER t BEFORE UPDATE ON messages BEGIN SELECT RAISE(ABORT, 'full'); END");
+  call.end();
+  await tick();
+  mockDb.exec('DROP TRIGGER t');
+  expect(chat.getSnapshot()).toMatchObject({ live: null, problem: expect.stringContaining('저장') });
+  expect(chat.send(id, 'm', '다시', [])).toBe(id);
+  expect(chat.getSnapshot().problem).toBe('');
+});
+
+test('답변 자리를 만들지 못해도 다음 보내기가 막히지 않는다', async () => {
+  mockDb.exec("CREATE TRIGGER t BEFORE INSERT ON messages WHEN NEW.role = 'assistant' BEGIN SELECT RAISE(ABORT, 'full'); END");
+  const id = chat.send(null, 'm', '질문', [])!;
+  await tick();
+  mockDb.exec('DROP TRIGGER t');
+  expect(chat.getSnapshot().problem).toContain('저장');
+  expect(chat.send(id, 'm', '다시', [])).toBe(id);
 });

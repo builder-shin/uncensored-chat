@@ -24,8 +24,9 @@ export default function ChatScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const bottom = useBottomInset();
-  const { live, conversationId, revision } = useSyncExternalStore(chat.subscribe, chat.getSnapshot);
-  const [id, setId] = useState<number | null>(null);
+  const { live, conversationId, revision, problem } = useSyncExternalStore(chat.subscribe, chat.getSnapshot);
+  // 글자 크기 변경 등으로 화면만 다시 만들어지면 받던 대화로 돌아간다.
+  const [id, setId] = useState<number | null>(() => chat.getSnapshot().conversationId);
   const [draftModel, setDraftModel] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [images, setImages] = useState<string[]>([]);
@@ -38,6 +39,7 @@ export default function ChatScreen() {
   const [, refresh] = useState(0);
   const list = useRef<FlatList>(null);
   const atBottom = useRef(true);
+  const sentAt = useRef(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -70,8 +72,14 @@ export default function ChatScreen() {
   };
 
   const send = () => {
-    const sent = chat.send(id, model, text, images);
+    let sent;
+    try {
+      sent = chat.send(id, model, text, images);
+    } catch {
+      return setNotice(chat.SAVE_FAILED);
+    }
     if (sent === null) return;
+    sentAt.current = Date.now();
     atBottom.current = true;
     setId(sent);
     setText('');
@@ -80,12 +88,17 @@ export default function ChatScreen() {
     askNotificationOnce();
   };
 
+  // 보내기와 중지가 같은 자리에 있어, 보내기를 두 번 누르면 바로 중지되는 것을 막는다.
+  const stop = () => {
+    if (Date.now() - sentAt.current > 500) chat.stop();
+  };
+
   const attach = async () => {
     setPicking(true);
     try {
-      const added = await pickImages(MAX_IMAGES - images.length);
-      setImages((now) => [...now, ...added]);
-      setNotice('');
+      const { urls, failed } = await pickImages(MAX_IMAGES - images.length);
+      setImages((now) => [...now, ...urls]);
+      setNotice(failed ? '일부 사진을 불러오지 못했습니다.' : '');
     } catch {
       setNotice('사진을 불러오지 못했습니다.');
     }
@@ -143,8 +156,8 @@ export default function ChatScreen() {
       )}
 
       <View style={{ padding: 8, paddingBottom: bottom + 8, gap: 8 }}>
-        {!!(notice || imageWarning) && <Text accessibilityLiveRegion="polite" style={{ color: theme.sub, fontSize: 13, paddingHorizontal: 8 }}>{notice || imageWarning}</Text>}
-        {!hasKey ? (
+        {!!(notice || problem || imageWarning) && <Text accessibilityLiveRegion="polite" style={{ color: theme.sub, fontSize: 13, paddingHorizontal: 8 }}>{notice || problem || imageWarning}</Text>}
+        {!hasKey && !answering ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={{ backgroundColor: theme.accent, borderRadius: 24, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: theme.onAccent, fontSize: 16, fontWeight: '600' }}>설정에서 API 키 넣기</Text>
           </Pressable>
@@ -172,7 +185,7 @@ export default function ChatScreen() {
                 style={{ flex: 1, color: theme.text, fontSize: 16, lineHeight: 22, maxHeight: 150, paddingVertical: 12 }}
               />
               {answering ? (
-                <IconButton icon="stop" label="답변 중지" color={theme.onAccent} onPress={chat.stop} style={{ backgroundColor: theme.accent }} />
+                <IconButton icon="stop" label="답변 중지" color={theme.onAccent} onPress={stop} style={{ backgroundColor: theme.accent }} />
               ) : (
                 <IconButton
                   icon="send"
@@ -193,7 +206,11 @@ export default function ChatScreen() {
         currentId={id}
         onClose={() => setDrawer(false)}
         onOpen={show}
-        onDeleted={(gone) => gone === id && setId(null)}
+        onDeleted={(gone) => {
+          if (gone !== id) return;
+          setId(null);
+          setDraftModel(null);
+        }}
         onSettings={() => {
           setDrawer(false);
           router.push('/settings');

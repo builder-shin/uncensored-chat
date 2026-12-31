@@ -68,18 +68,20 @@ export const updateMessage = (m: Message) =>
 const deleteMessage = (id: number) => db.runSync('DELETE FROM messages WHERE id = ?', id);
 
 /** 끝난 답변을 저장한다. 다시 받기가 끝까지 가지 못했으면 내용이 있던 이전 답변을 되살린다. */
-export function settle(m: Message) {
-  if (m.replaces) {
-    const old = db.getFirstSync<{ content: string }>('SELECT content FROM messages WHERE id = ?', m.replaces);
-    if (old?.content && m.status !== 'done') {
-      db.runSync('UPDATE messages SET error = ? WHERE id = ?', m.error, m.replaces);
-      deleteMessage(m.id);
-      return;
+export const settle = (m: Message) =>
+  db.withTransactionSync(() => {
+    if (m.replaces) {
+      const old = db.getFirstSync<{ content: string }>('SELECT content FROM messages WHERE id = ?', m.replaces);
+      if (old?.content && m.status !== 'done') {
+        // 이유가 없으면(중지) 이전 답변에 있던 오류 표시를 그대로 둔다.
+        if (m.error) db.runSync('UPDATE messages SET error = ? WHERE id = ?', m.error, m.replaces);
+        deleteMessage(m.id);
+        return;
+      }
     }
-  }
-  updateMessage({ ...m, replaces: null });
-  if (m.replaces) deleteMessage(m.replaces);
-}
+    updateMessage({ ...m, replaces: null });
+    if (m.replaces) deleteMessage(m.replaces);
+  });
 
 /** 앱이 꺼져 마무리하지 못한 답변을 정리한다. */
 export const recover = () =>

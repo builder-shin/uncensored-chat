@@ -7,7 +7,7 @@ OpenUncensored API로 대화하는 개인용 안드로이드 앱. 설계는 [설
 | `pnpm install` | 의존성 설치 |
 | `pnpm test`, `pnpm typecheck` | 테스트, 타입 검사 |
 | `pnpm release` | 서명된 `dist/uncensored-chat-<버전>.apk` 빌드 |
-| `pnpm release --test` | 가짜 서버에 붙는 `dist/uncensored-chat-TEST.apk` 빌드(에뮬레이터 전용) |
+| `pnpm release --test` | 가짜 서버에 붙는 `dist/uncensored-chat-TEST.apk` 빌드(에뮬레이터 전용, 실제 앱과 따로 설치됨) |
 | `node scripts/fake-server.mjs` | 가짜 서버 실행. 키는 `ou-test` |
 
 ## 새 버전 내기
