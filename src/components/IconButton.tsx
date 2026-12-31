@@ -1,20 +1,25 @@
-import { Pressable, type ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { Pressable, View, type ViewStyle } from 'react-native';
+import { useTheme } from '@/theme';
+import { Icon, type IconName } from './Icon';
 
-const paths = {
-  menu: 'M4 7h16M4 12h16M4 17h16',
-  plus: 'M12 5v14M5 12h14',
-  close: 'M6 6l12 12M18 6L6 18',
-  back: 'M15 5l-7 7 7 7',
-  send: 'M12 19V5M6 11l6-6 6 6',
-  stop: 'M8 8h8v8H8z',
-  image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5h.01',
-  trash: 'M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3',
-};
+/** plain 배경 없음, floating 떠 있는 흰 원, accent 보내기·중지, action 답변 아래 작은 아이콘, badge 사진 위의 작은 원 */
+type Tone = 'plain' | 'floating' | 'accent' | 'action' | 'badge';
+type Props = { icon: IconName; label: string; onPress: () => void; tone?: Tone; disabled?: boolean; style?: ViewStyle };
 
-type Props = { icon: keyof typeof paths; label: string; color: string; onPress: () => void; disabled?: boolean; style?: ViewStyle };
+const sizes: Record<Tone, [circle: number, icon: number]> = { plain: [48, 24], floating: [48, 24], accent: [36, 22], action: [40, 19], badge: [24, 15] };
 
-export function IconButton({ icon, label, color, onPress, disabled, style }: Props) {
+/** 보이는 원의 크기와 관계없이 누르는 영역은 48px(action만 폭 40px)이다. */
+export function IconButton({ icon, label, onPress, tone = 'plain', disabled, style }: Props) {
+  const theme = useTheme();
+  const [circle, size] = sizes[tone];
+  const color = { plain: theme.text, floating: theme.text, accent: theme.onAccent, action: theme.sub, badge: '#ffffff' }[tone];
+  const fill: ViewStyle = {
+    plain: {},
+    action: {},
+    floating: { backgroundColor: theme.surface, boxShadow: theme.shadow },
+    accent: { backgroundColor: disabled ? theme.off : theme.accent },
+    badge: { backgroundColor: 'rgba(0,0,0,0.6)' },
+  }[tone];
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,13 +28,13 @@ export function IconButton({ icon, label, color, onPress, disabled, style }: Pro
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.35 : pressed ? 0.6 : 1 },
+        { width: tone === 'action' ? 40 : 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : disabled && tone !== 'accent' ? 0.35 : 1 },
         style,
       ]}
     >
-      <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-        <Path d={paths[icon]} fill={icon === 'stop' ? color : 'none'} />
-      </Svg>
+      <View style={[{ width: circle, height: circle, borderRadius: circle / 2, alignItems: 'center', justifyContent: 'center' }, fill]}>
+        <Icon name={icon} color={color} size={size} />
+      </View>
     </Pressable>
   );
 }

@@ -16,7 +16,7 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   android: {
     package: test ? 'com.buildershin.uncensoredchat.test' : 'com.buildershin.uncensoredchat',
-    versionCode: 1,
+    versionCode: 2,
     allowBackup: false,
     adaptiveIcon: { foregroundImage: './assets/icon-foreground.png', backgroundColor: '#18181b' },
     blockedPermissions: [
@@ -38,7 +38,7 @@ const config: ExpoConfig = {
     'expo-status-bar',
     ['expo-secure-store', { configureAndroidBackup: false }],
     ['expo-image-picker', { cameraPermission: false, microphonePermission: false }],
-    ['expo-splash-screen', { backgroundColor: '#ffffff', dark: { backgroundColor: '#18181b' }, image: './assets/icon-foreground.png' }],
+    ['expo-splash-screen', { backgroundColor: '#0b74ee', dark: { backgroundColor: '#18181b' }, image: './assets/icon-foreground.png' }],
     ['./plugins/private-app.cjs', { cleartext: test }],
   ],
 };
