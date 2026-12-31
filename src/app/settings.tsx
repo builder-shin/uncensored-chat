@@ -73,7 +73,7 @@ export default function Settings() {
             />
             {!!input.trim() && <Button title="저장" onPress={save} />}
           </View>
-          {!!error && <Text accessibilityLiveRegion="polite" style={{ color: theme.danger, fontSize: 15, paddingHorizontal: 16, paddingBottom: 14 }}>{error}</Text>}
+          {!!error && <Text accessibilityLiveRegion="polite" style={{ color: theme.text, fontSize: 15, paddingHorizontal: 16, paddingBottom: 14 }}>{error}</Text>}
           <Divider />
           <View style={row}>
             <Text style={{ color: theme.text, fontSize: 17 }}>{balance}</Text>
@@ -82,7 +82,7 @@ export default function Settings() {
             <>
               <Divider />
               <Pressable accessibilityRole="button" onPress={() => setDeleting(true)} style={({ pressed }) => ({ ...row, backgroundColor: pressed ? theme.panel : undefined })}>
-                <Text style={{ color: theme.danger, fontSize: 17 }}>키 삭제</Text>
+                <Text style={{ color: theme.text, fontSize: 17 }}>키 삭제</Text>
               </Pressable>
             </>
           )}

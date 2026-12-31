@@ -2,12 +2,12 @@ import { Pressable, Text } from 'react-native';
 import { useTheme } from '@/theme';
 import { Icon, type IconName } from './Icon';
 
-type Props = { title: string; onPress: () => void; icon?: IconName; tone?: 'accent' | 'quiet' | 'danger'; disabled?: boolean };
+type Props = { title: string; onPress: () => void; icon?: IconName; tone?: 'accent' | 'quiet'; disabled?: boolean };
 
 /** 글자가 있는 알약 모양 버튼. */
 export function Button({ title, onPress, icon, tone = 'accent', disabled }: Props) {
   const theme = useTheme();
-  const color = tone === 'accent' ? theme.onAccent : tone === 'danger' ? theme.danger : theme.text;
+  const color = tone === 'accent' ? theme.onAccent : theme.text;
   return (
     <Pressable
       accessibilityRole="button"

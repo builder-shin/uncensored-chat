@@ -14,7 +14,7 @@ export function Confirm({ visible, title, message, onConfirm, onCancel }: Props)
       <Text style={{ color: theme.sub, fontSize: 16, lineHeight: 24, marginTop: 8, marginBottom: 24 }}>{message}</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
         <Button title="취소" tone="quiet" onPress={onCancel} />
-        <Button title="삭제" tone="danger" onPress={onConfirm} />
+        <Button title="삭제" onPress={onConfirm} />
       </View>
     </Overlay>
   );

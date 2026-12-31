@@ -52,7 +52,7 @@ export function ModelPicker({ visible, selected, onPick, onClose }: Props) {
       </View>
       {state === 'failed' && (
         <Pressable accessibilityRole="button" onPress={load} style={{ paddingHorizontal: 20, minHeight: 48, justifyContent: 'center' }}>
-          <Text style={{ color: theme.danger }}>모델 목록을 새로 읽지 못했습니다. 눌러서 다시 시도하세요.</Text>
+          <Text style={{ color: theme.text }}>모델 목록을 새로 읽지 못했습니다. 눌러서 다시 시도하세요.</Text>
         </Pressable>
       )}
       {state === 'loading' && !models.length && <ActivityIndicator color={theme.sub} style={{ margin: 24 }} />}

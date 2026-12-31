@@ -49,7 +49,7 @@ export const MessageItem = memo(function MessageItem({ message: m, theme, onTogg
         )}
         {!!m.content && (
           <View style={{ maxWidth: '80%', backgroundColor: theme.bubble, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10 }}>
-            <Text selectable style={{ color: theme.onBubble, fontSize: 17, lineHeight: 25 }}>{m.content}</Text>
+            <Text selectable style={{ color: theme.text, fontSize: 17, lineHeight: 25 }}>{m.content}</Text>
           </View>
         )}
         {onRegenerate && <IconButton tone="action" icon="refresh" label="다시 시도" onPress={onRegenerate} />}
@@ -80,7 +80,7 @@ export const MessageItem = memo(function MessageItem({ message: m, theme, onTogg
       {!!m.content && <Markdown value={m.content} theme={theme} />}
       {m.status === 'stopped' && <Text style={{ ...small, marginTop: 4 }}>중단됨</Text>}
       {!!m.error && (m.status === 'error' || onRegenerate) && (
-        <Text accessibilityLiveRegion="polite" style={{ ...small, color: theme.danger, borderWidth: 1, borderColor: theme.border, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, marginTop: 6 }}>{m.error}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ ...small, color: theme.text, borderWidth: 1, borderColor: theme.border, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, marginTop: 6 }}>{m.error}</Text>
       )}
       {!live && (!!m.content || onRegenerate) && (
         <View style={{ flexDirection: 'row', marginLeft: -10 }}>

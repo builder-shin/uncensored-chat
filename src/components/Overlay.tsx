@@ -36,7 +36,7 @@ export function Overlay({ visible, from, closeLabel, onClose, children }: Props)
   const slide = (size: number) => shown.interpolate({ inputRange: [0, 1], outputRange: [size, 0] });
   const panel = {
     left: { width: Math.min(width * 0.86, 380), flex: 1, paddingTop: insets.top, backgroundColor: theme.bg, transform: [{ translateX: slide(-width) }] },
-    bottom: { height: sheet, flexShrink: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' as const, backgroundColor: theme.bg, transform: [{ translateY: slide(height) }] },
+    bottom: { height: sheet, flexShrink: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' as const, backgroundColor: theme.surface, transform: [{ translateY: slide(height) }] },
     center: { width: '100%' as const, maxWidth: 360, alignSelf: 'center' as const, borderRadius: 28, padding: 24, backgroundColor: theme.surface, opacity: shown, transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] },
   }[from];
 
