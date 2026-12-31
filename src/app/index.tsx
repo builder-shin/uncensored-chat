@@ -1,11 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { FlatList, Image, KeyboardAvoidingView, PermissionsAndroid, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, KeyboardAvoidingView, type NativeScrollEvent, type NativeSyntheticEvent, PermissionsAndroid, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Drawer } from '@/components/Drawer';
 import { IconButton } from '@/components/IconButton';
 import { MessageItem } from '@/components/MessageItem';
 import { ModelPicker } from '@/components/ModelPicker';
+import { useBottomInset } from '@/components/useBottomInset';
 import * as chat from '@/lib/chat';
 import * as db from '@/lib/db';
 import { MAX_IMAGES, pickImages } from '@/lib/image';
@@ -22,6 +23,7 @@ function askNotificationOnce() {
 export default function ChatScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const { live, conversationId, revision } = useSyncExternalStore(chat.subscribe, chat.getSnapshot);
   const [id, setId] = useState<number | null>(null);
   const [draftModel, setDraftModel] = useState<string | null>(null);
@@ -97,6 +99,9 @@ export default function ChatScreen() {
     refresh((n) => n + 1);
   };
 
+  const checkBottom = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    atBottom.current = e.contentOffset.y + e.layoutMeasurement.height >= e.contentSize.height - 40;
+  };
   const follow = () => atBottom.current && list.current?.scrollToEnd({ animated: false });
   const regenerate = useCallback(() => {
     atBottom.current = true;
@@ -121,10 +126,10 @@ export default function ChatScreen() {
           keyExtractor={(m) => String(m.id)}
           contentContainerStyle={{ paddingVertical: 8 }}
           keyboardShouldPersistTaps="handled"
-          scrollEventThrottle={16}
-          onScroll={({ nativeEvent: e }) => {
-            atBottom.current = e.contentOffset.y + e.layoutMeasurement.height >= e.contentSize.height - 40;
-          }}
+          // 글이 늘며 생기는 스크롤과 섞이지 않게, 손으로 움직였을 때만 따라갈지 정한다.
+          onScrollBeginDrag={() => (atBottom.current = false)}
+          onScrollEndDrag={checkBottom}
+          onMomentumScrollEnd={checkBottom}
           onContentSizeChange={follow}
           onLayout={follow}
           renderItem={({ item, index }) => (
@@ -137,7 +142,7 @@ export default function ChatScreen() {
         </View>
       )}
 
-      <View style={{ padding: 8, paddingBottom: insets.bottom + 8, gap: 8 }}>
+      <View style={{ padding: 8, paddingBottom: bottom + 8, gap: 8 }}>
         {!!(notice || imageWarning) && <Text accessibilityLiveRegion="polite" style={{ color: theme.sub, fontSize: 13, paddingHorizontal: 8 }}>{notice || imageWarning}</Text>}
         {!hasKey ? (
           <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={{ backgroundColor: theme.accent, borderRadius: 24, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>

@@ -18,6 +18,13 @@ class SafeRenderer extends Renderer {
   image(uri: string, alt?: string, style?: ImageStyle, title?: string) {
     return /^https:\/\//i.test(uri) ? super.image(uri, alt, style, title) : this.text(alt || uri);
   }
+  table(...args: Parameters<Renderer['table']>) {
+    return (
+      <View key={this.getKey()} style={{ marginVertical: 6 }}>
+        {super.table(...args)}
+      </View>
+    );
+  }
   linkImage(href: string, imageUrl: string, alt?: string, style?: ImageStyle) {
     return (
       <View key={this.getKey()}>
@@ -41,7 +48,7 @@ export const Markdown = memo(function Markdown({ value, theme }: { value: string
       link: { ...text, fontStyle: 'normal' as const, textDecorationLine: 'underline' as const },
       paragraph: { paddingVertical: 6 },
       h1: heading(23), h2: heading(20), h3: heading(18), h4: heading(16), h5: heading(16), h6: heading(16),
-      code: { backgroundColor: theme.panel, borderRadius: 10, padding: 12, minWidth: '100%' as const },
+      code: { backgroundColor: theme.panel, borderRadius: 10, padding: 12, marginVertical: 6, minWidth: '100%' as const },
       codeText: { ...mono, color: theme.text },
       codespan: { ...mono, color: theme.text, backgroundColor: theme.panel, fontWeight: '400' as const },
       blockquote: { borderLeftColor: theme.border, borderLeftWidth: 3, paddingLeft: 12, opacity: 0.85 },

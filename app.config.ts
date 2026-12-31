@@ -1,11 +1,13 @@
 import type { ExpoConfig } from 'expo/config';
 
+import { version } from './package.json';
+
 const test = !!process.env.EXPO_PUBLIC_TEST_API;
 
 const config: ExpoConfig = {
   name: 'Uncensored Chat',
   slug: 'uncensored-chat',
-  version: '1.0.0',
+  version,
   scheme: 'uncensoredchat',
   platforms: ['android'],
   orientation: 'portrait',

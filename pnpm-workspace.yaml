@@ -4,3 +4,8 @@ allowBuilds:
   '@parcel/watcher': false
 overrides:
   react-dom: 19.3.0
+  # 동반 패키지가 최신으로 들어와 Expo SDK 58과 어긋나는 것을 막는다
+  react-native-worklets: 0.13.3
+  react-native-reanimated: 4.7.1
+  react-native-gesture-handler: ~3.3.0
+  '@react-native/metro-config': 0.88.2
