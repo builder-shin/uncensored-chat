@@ -1,0 +1,43 @@
+import type { ExpoConfig } from 'expo/config';
+
+const test = !!process.env.EXPO_PUBLIC_TEST_API;
+
+const config: ExpoConfig = {
+  name: 'Uncensored Chat',
+  slug: 'uncensored-chat',
+  version: '1.0.0',
+  scheme: 'uncensoredchat',
+  platforms: ['android'],
+  orientation: 'portrait',
+  userInterfaceStyle: 'automatic',
+  icon: './assets/icon.png',
+  android: {
+    package: 'com.buildershin.uncensoredchat',
+    versionCode: 1,
+    allowBackup: false,
+    adaptiveIcon: { foregroundImage: './assets/icon-foreground.png', backgroundColor: '#18181b' },
+    blockedPermissions: [
+      'android.permission.CAMERA',
+      'android.permission.RECORD_AUDIO',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.VIBRATE',
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
+    ],
+  },
+  plugins: [
+    'expo-router',
+    'expo-sqlite',
+    'expo-status-bar',
+    ['expo-secure-store', { configureAndroidBackup: false }],
+    ['expo-image-picker', { cameraPermission: false, microphonePermission: false }],
+    ['expo-splash-screen', { backgroundColor: '#ffffff', dark: { backgroundColor: '#18181b' }, image: './assets/icon-foreground.png' }],
+    ['./plugins/private-app.cjs', { cleartext: test }],
+  ],
+};
+
+export default config;

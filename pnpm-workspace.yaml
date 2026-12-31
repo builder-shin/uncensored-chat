@@ -1,0 +1,6 @@
+# 갓 공개된 버전을 하루 동안 피한다
+minimumReleaseAge: 1440
+allowBuilds:
+  '@parcel/watcher': false
+overrides:
+  react-dom: 19.3.0
